@@ -1,7 +1,37 @@
-# 简历智筛
+# 简历智筛 · 多岗位证据复核
 
-[普通网页版](web-app/README.md) 支持多岗位分析和本地保存。进入 web-app 运行 npm start。
+同一份简历投递两个岗位，哪些经历能证明候选人满足要求？简历智筛对每份文件做一次 OCR，再按岗位分别整理原文、页码和需要追问的问题，供招聘人员逐条复核。
 
-[Worker 版](resume-screening/README.md) 适用于无服务器部署。进入 resume-screening 运行 npm run build。
+**Node.js 20+** · **DeepSeek OCR** · **IndexedDB**　｜　[普通网页版](web-app/README.md) · [Worker 版](resume-screening/README.md) · [分析实现](web-app/analysis.mjs)
 
-两个版本都会向 DeepSeek 发送简历。服务端配置密钥后，请限制接口访问。
+## 从一份简历看两个岗位
+
+下图来自[浏览器测试](web-app/ui-smoke-test.mjs)，人物、原文和分数均为模拟数据。前端岗位可以展开 React 经验的出处，产品岗位另列毕业年份冲突。两个岗位各自保存人工备注和处理状态。
+
+<img src="demo.png" alt="虚构候选人的双岗位结果，展开前端岗位的原文证据、OCR 复核提示和面试问题" width="580">
+
+## 普通网页版的处理流程
+
+1. **上传与识别**　一次最多选 10 份文件，每份不超过 15 MB。长文本分段提取，识别内容过少或疑似截断时提醒复核。
+2. **逐岗核对**　最多同时设置 5 个岗位，每个岗位可列 8 条硬性条件。系统在识别文本中查找引文，缺少依据的条件留待人工核实。
+3. **人工复核**　在[结果页](web-app/app.js)按岗位筛选，回看证据，记录面试问题和处理意见，再导出 CSV。模型分数仅作参考，请勿据此自动淘汰候选人。
+
+## 本地运行
+
+在仓库根目录执行以下命令，无需额外安装 npm 依赖。
+
+```sh
+cd web-app
+node analysis-test.mjs
+node smoke-test.mjs
+npm start
+```
+
+打开 [本地工作台](http://127.0.0.1:3000)。上述测试使用模拟响应，无需真实密钥。实际分析会将简历发送给 DeepSeek，请先确认有权处理这些资料。建议首次试用时使用虚构简历。
+
+| 版本 | 运行方式 | 数据保留 |
+| --- | --- | --- |
+| [普通网页版](web-app/) | 在 web-app 下运行 `npm start` | 简历、结果和备注保存在 IndexedDB，页面输入的密钥保存在 sessionStorage |
+| [Worker 版](resume-screening/) | 在 resume-screening 下运行 `npm run build` 生成部署文件 | 简历和分析结果保留在当前页面内存中 |
+
+两个版本均优先读取服务端 `DEEPSEEK_API_KEY`。普通网页版可通过「清空本地数据」移除浏览器里的资料和密钥。服务端未提供独立账号登录，配置共享密钥时请限制访问。
